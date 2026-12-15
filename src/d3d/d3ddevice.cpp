@@ -1678,10 +1678,12 @@ initD3D(void)
 	constants.normal.x = 0.0f;
 	constants.normal.y = 0.0f;
 	constants.normal.z = 0.0f;
-	constants.color.red = 0;
-	constants.color.green = 0;
-	constants.color.blue = 0;
-	constants.color.alpha = 255;
+	// The stream-2 fallback is declared as D3DDECLTYPE_D3DCOLOR.  Populate
+	// it as the numeric 0xAARRGGBB D3DCOLOR value rather than leaving an
+	// RGBA struct byte layout in the vertex buffer; the distinction matters
+	// on big-endian hosts.
+	uint32 constantColor = COLOR_ARGB(255, 0, 0, 0);
+	memcpy(&constants.color, &constantColor, sizeof(constantColor));
 	for(s = 0; s < 8; s++){
 		constants.texCoors[s].u = 0.0f;
 		constants.texCoors[s].v = 0.0f;

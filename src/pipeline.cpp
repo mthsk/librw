@@ -166,6 +166,16 @@ instColor(int type, uint8 *dst, RGBA *src, uint32 numVertices, uint32 stride)
 			dst += stride;
 			src++;
 		}
+	}else if(type == VERT_ARGB_NATIVE){
+		for(uint32 i = 0; i < numVertices; i++){
+			// D3DDECLTYPE_D3DCOLOR is a numeric 0xAARRGGBB value.
+			uint32 color = ((uint32)src->alpha << 24) | ((uint32)src->red << 16) |
+			               ((uint32)src->green << 8) | src->blue;
+			memcpy(dst, &color, sizeof(color));
+			alpha &= src->alpha;
+			dst += stride;
+			src++;
+		}
 	}else if(type == VERT_RGBA){
 		for(uint32 i = 0; i < numVertices; i++){
 			dst[0] = src->red;
@@ -184,12 +194,21 @@ instColor(int type, uint8 *dst, RGBA *src, uint32 numVertices, uint32 stride)
 void
 uninstColor(int type, RGBA *dst, uint8 *src, uint32 numVertices, uint32 stride)
 {
-	assert(type == VERT_ARGB);
+	assert(type == VERT_ARGB || type == VERT_ARGB_NATIVE);
 	for(uint32 i = 0; i < numVertices; i++){
-		dst->red = src[2];
-		dst->green = src[1];
-		dst->blue = src[0];
-		dst->alpha = src[3];
+		if(type == VERT_ARGB_NATIVE){
+			uint32 color;
+			memcpy(&color, src, sizeof(color));
+			dst->red = (color >> 16) & 0xFF;
+			dst->green = (color >> 8) & 0xFF;
+			dst->blue = color & 0xFF;
+			dst->alpha = (color >> 24) & 0xFF;
+		}else{
+			dst->red = src[2];
+			dst->green = src[1];
+			dst->blue = src[0];
+			dst->alpha = src[3];
+		}
 		src += stride;
 		dst++;
 	}
