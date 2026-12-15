@@ -702,7 +702,7 @@ correctPathCase(char *filename)
 	}
 	while((dir = strtok(arg, PSEP_S))){
 		arg = nil;
-		if(direct = opendir(sofar), dir == nil)
+		if(direct = opendir(sofar), direct == nil)
 			return;
 		while(dirent = readdir(direct), dirent != nil)
 			if(strncmp_ci(dirent->d_name, dir, 1024) == 0){
