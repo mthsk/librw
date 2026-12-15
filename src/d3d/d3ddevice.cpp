@@ -435,10 +435,11 @@ setDepthWrite(bool32 enable)
 {
 	if(rwStateCache.zwrite != enable){
 		rwStateCache.zwrite = enable;
-		if(enable && !rwStateCache.ztest){
-			// Have to switch on ztest so writing can work
-			setRenderState(D3DRS_ZENABLE, TRUE);
-			setRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+		if(!rwStateCache.ztest){
+			// With writes enabled, pass every depth test. With both off,
+			// disable depth irrespective of the order of RW state changes.
+			setRenderState(D3DRS_ZENABLE, enable);
+			setRenderState(D3DRS_ZFUNC, enable ? D3DCMP_ALWAYS : D3DCMP_LESSEQUAL);
 		}
 		setRenderState(D3DRS_ZWRITEENABLE, rwStateCache.zwrite);
 	}
