@@ -110,6 +110,12 @@ target_compile_definitions(librw
     PUBLIC
         "RW_${LIBRW_PLATFORM}"
 )
+if(LIBRW_PS3)
+    # Cell/PPU is big-endian while GTA RenderWare streams are little-endian.
+    # BIGENDIAN selects librw's byte-swapping stream helpers and must be PUBLIC
+    # because several of those helpers are inline in public headers.
+    target_compile_definitions(librw PUBLIC LIBRW_PS3 BIGENDIAN)
+endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     target_link_libraries(librw
@@ -200,11 +206,16 @@ if(LIBRW_PLATFORM_GL3)
         message(FATAL_ERROR "find_package(OpenGL) failed.")
     endif()
 elseif(LIBRW_PLATFORM_D3D9)
-    target_link_libraries(librw
-        PRIVATE
-            d3d9
-            xinput
-    )
+    if(LIBRW_PS3)
+        if(NOT TARGET rsxdx_external)
+            message(FATAL_ERROR "PS3 D3D9 renderer requires the external RSXDX target")
+        endif()
+        # D3D9 is part of librw's public header surface, so consumers that
+        # include rwd3d.h also need the external D3D9 compatibility headers.
+        target_link_libraries(librw PUBLIC rsxdx_external)
+    else()
+        target_link_libraries(librw PRIVATE d3d9 xinput)
+    endif()
 endif()
 
 if(LIBRW_INSTALL)

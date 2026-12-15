@@ -8,7 +8,13 @@ namespace rw {
 
 #ifdef RW_D3D9
 
-#ifdef _WINDOWS_
+#if defined(LIBRW_PS3)
+struct EngineOpenParams
+{
+	uint32 width;
+	uint32 height;
+};
+#elif defined(_WINDOWS_)
 struct EngineOpenParams
 {
 	HWND window;
@@ -34,6 +40,13 @@ extern Device renderdevice;
 #ifdef RW_D3D9
 #ifdef _D3D9_H_
 extern IDirect3DDevice9 *d3ddevice;
+#ifdef LIBRW_PS3
+// Compatibility with PS3 applications that annotate their render passes.
+// Game-specific capture and readback diagnostics are not part of librw.
+inline void pushRenderTraceGroup(const char *, int32, bool32, bool32) {}
+inline void traceRenderGroupInfo(const char *, ...) {}
+inline void popRenderTraceGroup(void) {}
+#endif
 void setD3dMaterial(D3DMATERIAL9 *mat9);
 #endif
 

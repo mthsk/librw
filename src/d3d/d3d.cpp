@@ -497,7 +497,13 @@ rasterCreateZbuffer(Raster *raster)
 	raster->depth = findFormatDepth(natras->format);
 
 	RECT rect;
+#ifdef LIBRW_PS3
+	rect.left = rect.top = 0;
+	rect.right = d3d9Globals.present.BackBufferWidth;
+	rect.bottom = d3d9Globals.present.BackBufferHeight;
+#else
 	GetClientRect(d3d9Globals.window, &rect);
+#endif
 	// This check is done by RW but it's rather strange...
 	if(rect.right == raster->width && rect.bottom == raster->height)
 		natras->texture = d3d9Globals.defaultDepthSurf;

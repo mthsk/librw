@@ -1061,10 +1061,15 @@ recreateVidmemRasters(void)
 
 		case Raster::ZBUFFER:
 			if(natras->texture){
+#ifdef LIBRW_PS3
+				raster->width = d3d9Globals.present.BackBufferWidth;
+				raster->height = d3d9Globals.present.BackBufferHeight;
+#else
 				RECT rect;
 				GetClientRect(d3d9Globals.window, &rect);
 				raster->width = rect.right;
 				raster->height = rect.bottom;
+#endif
 				natras->texture = d3d9Globals.defaultDepthSurf;
 				natras->format = d3d9Globals.present.AutoDepthStencilFormat;
 				raster->depth = findFormatDepth(natras->format);
@@ -1295,6 +1300,7 @@ beginUpdate(Camera *cam)
 	d3dShaderState.fogDisable.disable = 1.0f;
 	d3dShaderState.fogDirty = true;
 
+#ifndef LIBRW_PS3
 	RECT r;
 	GetClientRect(d3d9Globals.window, &r);
 	BOOL icon = IsIconic(d3d9Globals.window);
@@ -1308,6 +1314,7 @@ beginUpdate(Camera *cam)
 		d3d::d3ddevice->Reset(&d3d9Globals.present);
 		restoreVideoMemory();
 	}
+#endif
 
 	setRenderSurfaces(cam);
 
@@ -1490,9 +1497,13 @@ makeVideoModeList(void)
 	rwFree(d3d9Globals.modes);
 	d3d9Globals.modes = rwNewT(DisplayMode, d3d9Globals.numModes, ID_DRIVER | MEMDUR_EVENT);
 
-	// first mode is current mode as windowed
+	// Desktop exposes the current mode as windowed. Consoles are fullscreen-only.
 	d3d9Globals.d3d9->GetAdapterDisplayMode(d3d9Globals.adapter, &d3d9Globals.modes[0].mode);
+#ifdef LIBRW_PS3
+	d3d9Globals.modes[0].flags = VIDEOMODEEXCLUSIVE;
+#else
 	d3d9Globals.modes[0].flags = 0;
+#endif
 	d3d9Globals.numModes = 1;
 
 	for(i = 0; i < nelem(fbFormats); i++){
@@ -1507,7 +1518,12 @@ makeVideoModeList(void)
 static int
 openD3D(EngineOpenParams *params)
 {
+#ifdef LIBRW_PS3
+	(void)params;
+	HWND win = nil;
+#else
 	HWND win = params->window;
+#endif
 
 	d3d9Globals.window = win;
 	d3d9Globals.numAdapters = 0;
@@ -1573,13 +1589,20 @@ startD3D(void)
 
 	// Use window size in windowed mode, otherwise get size from video mode
 	if(windowed){
+#ifdef LIBRW_PS3
+		width = d3d9Globals.startMode.mode.Width;
+		height = d3d9Globals.startMode.mode.Height;
+#else
 		RECT rect;
 		GetClientRect(d3d9Globals.window, &rect);
 		width = rect.right - rect.left;
 		height = rect.bottom - rect.top;
+#endif
 	}else{
+#ifndef LIBRW_PS3
 		// this will be much better for restoring after iconification
 		SetWindowLong(d3d9Globals.window, GWL_STYLE, WS_POPUP);
+#endif
 		width = d3d9Globals.startMode.mode.Width;
 		height = d3d9Globals.startMode.mode.Height;
 	}
@@ -1619,7 +1642,6 @@ startD3D(void)
 
 	assert(d3d::d3ddevice == nil);
 
-	BOOL icon = IsIconic(d3d9Globals.window);
 	IDirect3DDevice9 *dev;
 	hr = d3d9Globals.d3d9->CreateDevice(d3d9Globals.adapter, D3DDEVTYPE_HAL,
 			d3d9Globals.window, vp, &d3d9Globals.present, &dev);

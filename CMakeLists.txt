@@ -12,7 +12,16 @@ set(librw_AUTHOR aap)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake")
 
-if(WIN32)
+option(LIBRW_PS3 "Build the PS3 D3D9 backend using RSXDX" OFF)
+# Compatibility with the original reVC PS3 parent project.
+if(REVC_PS3)
+    set(LIBRW_PS3 ON)
+endif()
+
+if(LIBRW_PS3)
+    set(LIBRW_PLATFORMS "D3D9")
+    set(LIBRW_PLATFORM_GL3_REQUIRES_OPENGL OFF)
+elseif(WIN32)
     set(LIBRW_PLATFORMS "NULL" "GL3" "D3D9")
     set(LIBRW_PLATFORM_GL3_REQUIRES_OPENGL ON)
 elseif(NINTENDO_SWITCH)
@@ -61,8 +70,13 @@ endif()
 
 include(CMakeDependentOption)
 
-option(LIBRW_TOOLS "Build librw tools" ${librw_MAINPROJECT})
-option(LIBRW_INSTALL "Install librw files" ${librw_MAINPROJECT})
+set(LIBRW_DEFAULT_TOOLS_INSTALL ${librw_MAINPROJECT})
+if(LIBRW_PS3)
+    # The port uses its application skeleton and an externally supplied SDK.
+    set(LIBRW_DEFAULT_TOOLS_INSTALL OFF)
+endif()
+option(LIBRW_TOOLS "Build librw tools" ${LIBRW_DEFAULT_TOOLS_INSTALL})
+option(LIBRW_INSTALL "Install librw files" ${LIBRW_DEFAULT_TOOLS_INSTALL})
 cmake_dependent_option(LIBRW_EXAMPLES "Build librw examples" ON "LIBRW_TOOLS;NOT LIBRW_PLATFORM_NULL" OFF)
 
 if(LIBRW_INSTALL)
@@ -72,7 +86,7 @@ endif()
 
 add_subdirectory(src)
 
-if(LIBRW_TOOLS AND NOT LIBRW_PLATFORM_PS2 AND NOT LIBRW_PLATFORM_NULL)
+if(LIBRW_TOOLS AND NOT LIBRW_PS3 AND NOT LIBRW_PLATFORM_PS2 AND NOT LIBRW_PLATFORM_NULL)
     add_subdirectory(skeleton)
 endif()
 
