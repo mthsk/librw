@@ -1541,10 +1541,12 @@ found:
 static int
 closeD3D(void)
 {
-	ULONG ref = d3d9Globals.d3d9->Release();
-	if(ref != 0)
-		printf("IDirect3D9_Release did not destroy\n");
-	d3d9Globals.d3d9 = nil;
+	if(d3d9Globals.d3d9 != nil){
+		ULONG ref = d3d9Globals.d3d9->Release();
+		if(ref != 0)
+			printf("IDirect3D9_Release did not destroy\n");
+		d3d9Globals.d3d9 = nil;
+	}
 	rwFree(d3d9Globals.modes);
 	d3d9Globals.modes = nil;
 	d3d9Globals.numModes = 0;

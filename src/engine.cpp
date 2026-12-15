@@ -274,7 +274,11 @@ Engine::open(EngineOpenParams *p)
 	engine->device = null::renderdevice;
 #endif
 
-	engine->device.system(DEVICEOPEN, (void*)p, 0);
+	if(!engine->device.system(DEVICEOPEN, (void*)p, 0)){
+		rwFree(engine);
+		engine = nil;
+		return 0;
+	}
 
 	engine->dummyDefaultPipeline = ObjPipeline::create();
 	for(uint i = 0; i < NUM_PLATFORMS; i++){
